@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frigo-malin, des recettes avec ce que tu as</title>
+<meta name="claude:search" content="Prototype d’application de cuisine anti-gaspi : on touche les ingrédients du frigo, on filtre dix recettes rapides par temps, régime et budget, puis on génère une liste de courses regroupée par rayon. Style frais et sobre, vert profond et rose radis. Version minimaliste d’un site de recettes comme Marmiton.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef4f2;--surf:#fff;--ink:#14302b;--mute:#566d68;--line:#c9d9d5;--acc:#d63f5a;--accink:#fff;--ok:#1b7a4d;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b19;--surf:#162624;--ink:#e8f1ef;--mute:#9bb2ad;--line:#2b423e;--acc:#f0687e;--accink:#1c0a0e;--ok:#6fd3a2}}
+:root[data-theme="dark"]{--bg:#0e1b19;--surf:#162624;--ink:#e8f1ef;--mute:#9bb2ad;--line:#2b423e;--acc:#f0687e;--accink:#1c0a0e;--ok:#6fd3a2}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.top{display:flex;justify-content:space-between;align-items:center;padding-top:14px;padding-bottom:14px}
+.brand{font-weight:800;font-size:1.15rem}
+.lk{color:var(--ink);font-weight:600}
+.lk span{background:var(--acc);color:var(--accink);border-radius:999px;padding:1px 8px;margin-left:4px;font-size:.85rem}
+h1{font-size:clamp(2rem,6.5vw,3.8rem);line-height:1.02;letter-spacing:-.02em;font-weight:800;margin:20px 0 10px;max-width:16ch;text-wrap:balance}
+.lead{color:var(--mute);max-width:52ch;margin:0 0 18px}
+h2{font-size:1.3rem;margin:0 0 8px}h3{margin:0 0 4px;font-size:1.05rem}h4{margin:14px 0 4px;font-size:.95rem;color:var(--mute);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:999px;padding:6px 13px;font:inherit;cursor:pointer;min-height:36px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fr .chip[aria-pressed="true"]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.filters{display:grid;gap:12px;margin:28px 0 14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surf)}
+.lab{display:block;font-size:.9rem;color:var(--mute);margin-bottom:5px}
+.grid{display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;font-size:.85rem;color:var(--mute)}
+.meta span{border:1px solid var(--line);border-radius:6px;padding:0 7px}
+.match{margin:0;font-size:.9rem;color:var(--mute)}.match.ok{color:var(--ok);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
+.btn{font:inherit;font-weight:600;border:1px solid var(--acc);background:var(--acc);color:var(--accink);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:16px}
+@media (min-width:861px){.panel{position:sticky;top:calc(12px + env(safe-area-inset-top,0px))}}
+.panel ul,.ing{list-style:none;margin:0;padding:0}
+.panel li label{display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer}
+.panel li span{flex:1}.panel li b{font-weight:600;color:var(--mute);font-size:.9rem}
+.done{text-decoration:line-through;color:var(--mute)}
+.empty{color:var(--mute);margin:0 0 10px}
+#count{margin:0 0 10px;color:var(--mute)}
+dialog{border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:10px;width:calc(100% - 24px);max-width:540px;max-height:90vh;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.sv{display:flex;align-items:center;gap:12px;margin:12px 0}
+.ing li{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)}
+ol{padding-left:20px}ol li{margin-bottom:6px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+footer{color:var(--mute);font-size:.85rem;padding:24px 16px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="wrap top"><b class="brand">Frigo-malin</b><a class="lk" href="#liste">Ma liste <span id="lc">0</span></a></header>
+<main class="wrap">
+<section>
+<h1>Ouvre ton frigo. On s’occupe du dîner.</h1>
+<p class="lead">Touche ce que tu as sous la main : les recettes sont classées de la plus réalisable à la plus lointaine.</p>
+<div id="fridge" class="chips fr" role="group" aria-label="Ingrédients disponibles"></div>
+</section>
+<div class="filters">
+<div><span class="lab">Temps maximum</span><div id="ft" class="chips"></div></div>
+<div><span class="lab">Régime</span><div id="fd" class="chips"></div></div>
+<div><span class="lab">Budget</span><div id="fb" class="chips"></div></div>
+</div>
+<div class="grid">
+<section><p id="count" aria-live="polite"></p><div id="res" class="cards"></div></section>
+<aside id="liste" class="panel"><h2>Liste de courses</h2><div id="list"></div><button class="btn ghost" id="clr">Vider la liste</button></aside>
+</div>
+</main>
+<footer>Prototype avec dix recettes de démonstration.</footer>
+<dialog id="dlg"><div class="in"></div></dialog>
+<script>
+const R=[
+{id:1,t:"Omelette aux champignons",m:10,c:1,d:["vgt","sg"],i:[["Œufs",4,"pièce","Crémerie"],["Champignons",150,"g","Fruits et légumes"],["Fromage râpé",40,"g","Crémerie"],["Beurre",10,"g","Crémerie"]],s:["Émince les champignons et fais-les dorer 4 minutes dans le beurre.","Bats les œufs avec une pincée de sel et verse-les sur les champignons.","Ajoute le fromage, laisse prendre 2 minutes et replie."]},
+{id:2,t:"Pâtes tomate et ail",m:15,c:1,d:["vgt","vgn"],i:[["Pâtes",200,"g","Épicerie"],["Tomates concassées",400,"g","Épicerie"],["Ail",2,"gousse","Fruits et légumes"],["Huile d’olive",20,"ml","Épicerie"]],s:["Cuis les pâtes dans l’eau bouillante salée.","Fais revenir l’ail émincé 1 minute dans l’huile, ajoute les tomates et laisse réduire 8 minutes.","Mélange les pâtes à la sauce et sers."]},
+{id:3,t:"Riz sauté aux légumes et œuf",m:15,c:1,d:["vgt"],i:[["Riz cuit",300,"g","Épicerie"],["Carottes",2,"pièce","Fruits et légumes"],["Courgette",1,"pièce","Fruits et légumes"],["Œufs",2,"pièce","Crémerie"],["Sauce soja",20,"ml","Épicerie"]],s:["Râpe les carottes et coupe la courgette en petits dés.","Fais-les sauter 5 minutes, ajoute le riz et la sauce soja.","Pousse le riz sur le côté, brouille les œufs dans la poêle, puis mélange."]},
+{id:4,t:"Quesadillas aux haricots rouges",m:15,c:1,d:["vgt"],i:[["Tortillas",4,"pièce","Épicerie"],["Haricots rouges",200,"g","Épicerie"],["Fromage râpé",100,"g","Crémerie"],["Poivron",1,"pièce","Fruits et légumes"]],s:["Écrase à moitié les haricots et coupe le poivron en lamelles.","Garnis une moitié de chaque tortilla, puis replie.","Fais dorer 3 minutes de chaque côté dans une poêle sèche."]},
+{id:5,t:"Salade de pois chiches citronnée",m:10,c:1,d:["vgt","vgn","sg"],i:[["Pois chiches",400,"g","Épicerie"],["Concombre",1,"pièce","Fruits et légumes"],["Tomates",2,"pièce","Fruits et légumes"],["Citron",1,"pièce","Fruits et légumes"],["Huile d’olive",20,"ml","Épicerie"]],s:["Rince et égoutte les pois chiches.","Coupe le concombre et les tomates en dés.","Mélange le tout avec le jus du citron, l’huile, du sel et du poivre."]},
+{id:6,t:"Soupe de lentilles corail",m:20,c:1,d:["vgt","vgn","sg"],i:[["Lentilles corail",150,"g","Épicerie"],["Carottes",2,"pièce","Fruits et légumes"],["Oignon",1,"pièce","Fruits et légumes"],["Lait de coco",200,"ml","Épicerie"],["Curry en poudre",2,"càc","Épicerie"]],s:["Fais revenir l’oignon émincé et les carottes en dés 3 minutes.","Ajoute les lentilles, le curry et de l’eau à hauteur, puis cuis 12 minutes.","Verse le lait de coco, mixe si tu aimes lisse et rectifie le sel."]},
+{id:7,t:"Poulet citron et courgettes",m:20,c:2,d:["sg"],i:[["Blanc de poulet",2,"pièce","Viandes et poissons"],["Courgette",2,"pièce","Fruits et légumes"],["Citron",1,"pièce","Fruits et légumes"],["Ail",1,"gousse","Fruits et légumes"]],s:["Coupe le poulet en morceaux et les courgettes en rondelles.","Fais dorer le poulet 6 minutes, puis ajoute l’ail et les courgettes pour 8 minutes.","Termine avec le jus et le zeste du citron."]},
+{id:8,t:"Wrap thon et avocat",m:10,c:2,d:[],i:[["Tortillas",2,"pièce","Épicerie"],["Thon en boîte",1,"pièce","Viandes et poissons"],["Avocat",1,"pièce","Fruits et légumes"],["Yaourt nature",1,"pièce","Crémerie"]],s:["Écrase l’avocat avec le yaourt, du sel et du poivre.","Émiette le thon par-dessus.","Garnis les tortillas, roule et coupe en deux."]},
+{id:9,t:"Gratin express de brocoli",m:20,c:1,d:["vgt","sg"],i:[["Brocoli",400,"g","Fruits et légumes"],["Crème",100,"ml","Crémerie"],["Fromage râpé",80,"g","Crémerie"],["Ail",1,"gousse","Fruits et légumes"]],s:["Cuis les fleurettes de brocoli 5 minutes à l’eau bouillante, puis égoutte.","Mélange-les avec la crème et l’ail râpé dans un plat.","Couvre de fromage et gratine 8 minutes sous le grill."]},
+{id:10,t:"Shakshuka",m:20,c:1,d:["vgt","sg"],i:[["Œufs",4,"pièce","Crémerie"],["Tomates concassées",400,"g","Épicerie"],["Poivron",1,"pièce","Fruits et légumes"],["Oignon",1,"pièce","Fruits et légumes"],["Cumin",1,"càc","Épicerie"]],s:["Fais revenir l’oignon et le poivron en dés 5 minutes avec le cumin.","Ajoute les tomates et laisse mijoter 8 minutes.","Creuse des puits, casse les œufs dedans et cuis à couvert 5 minutes."]}
+];
+const CATS=["Fruits et légumes","Viandes et poissons","Crémerie","Épicerie"];
+const DL={vgt:"Végétarien",vgn:"Vegan",sg:"Sans gluten"};
+const st={fr:new Set(),max:99,diet:"",bud:2};
+let list={};try{list=JSON.parse(localStorage.getItem("fm-list")||"{}")}catch(e){}
+const $=s=>document.querySelector(s);
+const save=()=>{try{localStorage.setItem("fm-list",JSON.stringify(list))}catch(e){}};
+const fmt=n=>String(Math.round(n*10)/10).replace(".",",");
+const qs=(q,u)=>fmt(q)+" "+(q>1&&(u==="pièce"||u==="gousse")?u+"s":u);
+const freq={};R.forEach(r=>r.i.forEach(x=>freq[x[0]]=(freq[x[0]]||0)+1));
+const FR=Object.keys(freq).sort((a,b)=>freq[b]-freq[a]||a.localeCompare(b,"fr")).slice(0,20);
+
+function chips(el,opts,get,set){
+ el.innerHTML=opts.map(o=>`<button class="chip" data-v="${o[1]}" aria-pressed="${get(String(o[1]))}">${o[0]}</button>`).join("");
+ el.onclick=e=>{const b=e.target.closest("button");if(!b)return;set(b.dataset.v);chips(el,opts,get,set);show()};
+}
+function initChips(){
+ chips($("#fridge"),FR.map(n=>[n,n]),v=>st.fr.has(v),v=>st.fr.has(v)?st.fr.delete(v):st.fr.add(v));
+ chips($("#ft"),[["Tous",99],["10 min",10],["15 min",15],["20 min",20]],v=>String(st.max)===v,v=>st.max=+v);
+ chips($("#fd"),[["Tous",""],["Végétarien","vgt"],["Vegan","vgn"],["Sans gluten","sg"]],v=>st.diet===v,v=>st.diet=v);
+ chips($("#fb"),[["Tous",2],["€ économique",1]],v=>String(st.bud)===v,v=>st.bud=+v);
+}
+function show(){
+ const rs=R.filter(r=>r.m<=st.max&&r.c<=st.bud&&(!st.diet||r.d.includes(st.diet))).map(r=>{
+  const miss=r.i.filter(x=>!st.fr.has(x[0])).map(x=>x[0]);return{r,miss,have:r.i.length-miss.length}});
+ if(st.fr.size)rs.sort((a,b)=>b.have/b.r.i.length-a.have/a.r.i.length||a.r.m-b.r.m);else rs.sort((a,b)=>a.r.m-b.r.m);
+ $("#count").textContent=rs.length+(rs.length>1?" recettes":" recette");
+ $("#res").innerHTML=rs.length?rs.map(({r,miss})=>`<article class="card"><h3>${r.t}</h3>
+ <p class="meta"><span>${r.m} min</span><span>${"€".repeat(r.c)}</span>${r.d.filter(d=>d!=="vgt"||!r.d.includes("vgn")).map(d=>`<span>${DL[d]}</span>`).join("")}</p>
+ ${st.fr.size?`<p class="match${miss.length?"":" ok"}">${miss.length?`Il te manque ${miss.length} sur ${r.i.length} : ${miss.join(", ")}`:"Tu as tout ce qu’il faut"}</p>`:""}
+ <div class="row"><button class="btn" data-o="${r.id}">Voir la recette</button><button class="btn ghost" data-a="${r.id}">Ajouter à la liste</button></div></article>`).join(""):
+ `<div><p class="empty">Aucune recette ne correspond. Élargis le temps ou retire un filtre.</p><button class="btn ghost" data-reset>Réinitialiser les filtres</button></div>`;
+}
+function add(r,sv){
+ r.i.forEach(([n,q,u,c])=>{const k=n+"|"+u,q2=q*sv/2;if(list[k])list[k].q+=q2;else list[k]={n,u,c,q:q2,x:0}});
+ save();renderList();
+}
+function renderList(){
+ const ks=Object.keys(list);$("#lc").textContent=ks.length;$("#clr").hidden=!ks.length;
+ $("#list").innerHTML=ks.length?CATS.map(c=>{
+  const it=ks.filter(k=>list[k].c===c).sort((a,b)=>list[a].n.localeCompare(list[b].n,"fr"));
+  return it.length?`<h4>${c}</h4><ul>${it.map(k=>{const x=list[k];return `<li><label><input type="checkbox" data-k="${k}" ${x.x?"checked":""}><span class="${x.x?"done":""}">${x.n}</span><b>${qs(x.q,x.u)}</b></label></li>`}).join("")}</ul>`:""}).join(""):
+  `<p class="empty">Ta liste est vide. Ajoute une recette pour la remplir.</p>`;
+}
+let cur=null,sv=2;
+function drawR(){
+ const r=cur;
+ $("#dlg .in").innerHTML=`<h2>${r.t}</h2><p class="meta"><span>${r.m} min</span><span>${"€".repeat(r.c)}</span></p>
+ <div class="sv"><button class="chip" data-s="-1" aria-label="Une portion de moins">−</button><span>${sv} portion${sv>1?"s":""}</span><button class="chip" data-s="1" aria-label="Une portion de plus">+</button></div>
+ <h3>Ingrédients</h3><ul class="ing">${r.i.map(([n,q,u])=>`<li><span>${n}</span><b>${qs(q*sv/2,u)}</b></li>`).join("")}</ul>
+ <h3 style="margin-top:14px">Étapes</h3><ol>${r.s.map(s=>`<li>${s}</li>`).join("")}</ol>
+ <div class="row"><button class="btn" data-ad>Ajouter à la liste</button><button class="btn ghost" data-cl>Fermer</button></div>`;
+}
+$("#res").onclick=e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.o){cur=R.find(r=>r.id==b.dataset.o);sv=2;drawR();$("#dlg").showModal()}
+ else if(b.dataset.a){add(R.find(r=>r.id==b.dataset.a),2);b.textContent="Ajouté";setTimeout(()=>b.textContent="Ajouter à la liste",1500)}
+ else if("reset" in b.dataset){st.fr.clear();st.max=99;st.diet="";st.bud=2;initChips();show()}
+};
+$("#dlg").onclick=e=>{
+ if(e.target.id==="dlg")return e.target.close();
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.s){sv=Math.min(12,Math.max(1,sv+ +b.dataset.s));drawR()}
+ else if("ad" in b.dataset){add(cur,sv);b.textContent="Ajouté à la liste";setTimeout(()=>{b.textContent="Ajouter à la liste"},1500)}
+ else if("cl" in b.dataset)$("#dlg").close();
+};
+$("#list").onchange=e=>{const k=e.target.dataset.k;if(k&&list[k]){list[k].x=e.target.checked?1:0;save();renderList()}};
+$("#clr").onclick=()=>{list={};save();renderList()};
+initChips();show();renderList();
+</script>
+</body>
+</html>
